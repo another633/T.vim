@@ -168,7 +168,7 @@ endfunction
 function! s:displayResult(transResult, recentWords)
     if bufwinnr(s:displayBufName)  == -1
         execute g:TWinSize . g:SplitMethod . s:displayBufName
-        nnoremap <buffer> q :q<cr>
+				nnoremap <silent><buffer> q :close<CR>                " [MOD1] 结果窗内用 q 关闭窗口（更稳妥）
         setlocal filetype=DisplayTrans
         setlocal buftype=nofile
         setlocal bufhidden=hide
@@ -182,7 +182,14 @@ function! s:displayResult(transResult, recentWords)
     else
         execute bufwinnr(s:displayBufName) . "wincmd w"
     endif
-    normal! ggdG
+
+		" === 写入前：暂时放开只读，记录原状态 ===
+    let l:prev_modifiable = &l:modifiable                  " [MOD2]
+    let l:prev_readonly   = &l:readonly                    " [MOD2]
+    setlocal modifiable                                    " [MOD2]
+    setlocal noreadonly                                    " [MOD2]
+		
+		normal! ggdG
 
     if !empty(a:transResult)
         silent put = s:renderWords(a:transResult)
@@ -195,8 +202,11 @@ function! s:displayResult(transResult, recentWords)
     endif
 
     silent 1,1delete
-    execute winnr("#") . "wincmd w"
-endfunction
+    " execute winnr("#") . "wincmd w"
+		" " === 写入后：锁回不可编辑，仅供查看 ===
+    setlocal nomodifiable                                  " [MOD3]
+    setlocal readonly                                      " [MOD3]
+		endfunction
 
 "FUNCTION: s:serializeWord(wordDict){{{1
 function! s:writeRecordWord(wordList)
